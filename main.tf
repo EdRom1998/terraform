@@ -52,13 +52,13 @@ resource "yandex_compute_instance" "build_node" {
 
   resources {
     cores  = 2
-    memory = 4
+    memory = 2
   }
 
   boot_disk {
     initialize_params {
       image_id = var.image_id
-      size     = 20
+      size     = 10
     }
   }
 
