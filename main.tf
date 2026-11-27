@@ -7,18 +7,15 @@ terraform {
 }
 
 provider "yandex" {
-  zone = var.zone
+  zone = "ru-central1-d"
 }
 
-resource "yandex_vpc_network" "app_net" {
-  name = "app-network"
+data "yandex_vpc_network" "default" {
+  name = "default"
 }
 
-resource "yandex_vpc_subnet" "app_subnet" {
-  name           = "app-subnet"
-  zone           = var.zone
-  network_id     = yandex_vpc_network.app_net.id
-  v4_cidr_blocks = ["10.10.0.0/24"]
+data "yandex_vpc_subnet" "default" {
+  name = "default-ru-central1-d"
 }
 
 resource "yandex_container_registry" "app_registry" {
@@ -51,7 +48,7 @@ resource "yandex_resourcemanager_folder_iam_member" "prod_puller" {
 resource "yandex_compute_instance" "build_node" {
   name        = "build-node"
   platform_id = "standard-v3"
-  zone        = var.zone
+  zone        = "ru-central1-d"
 
   resources {
     cores  = 2
@@ -66,12 +63,12 @@ resource "yandex_compute_instance" "build_node" {
   }
 
   network_interface {
-    subnet_id = yandex_vpc_subnet.app_subnet.id
+    subnet_id = data.yandex_vpc_subnet.default.id
     nat       = true
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${file(var.ssh_public_key_path)}"
+    ssh-keys = "ubuntu:${file("~/.ssh/prod.pub")}"
   }
 
   service_account_id = yandex_iam_service_account.builder_sa.id
@@ -79,13 +76,12 @@ resource "yandex_compute_instance" "build_node" {
   connection {
     type        = "ssh"
     user        = "ubuntu"
-    private_key = file(var.ssh_private_key_path)
+    private_key = file("~/.ssh/prod")
     host        = self.network_interface[0].nat_ip_address
   }
 
   provisioner "remote-exec" {
     inline = [
-      # Установка Docker, Maven, Git, JDK
       "sudo apt-get update -y",
       "sudo apt-get install -y docker.io maven git openjdk-17-jdk",
       "sudo systemctl start docker",
@@ -112,7 +108,7 @@ resource "yandex_compute_instance" "build_node" {
 resource "yandex_compute_instance" "prod_node" {
   name        = "prod-node"
   platform_id = "standard-v3"
-  zone        = var.zone
+  zone        = "ru-central1-d"
 
   depends_on = [yandex_compute_instance.build_node]
 
@@ -129,12 +125,12 @@ resource "yandex_compute_instance" "prod_node" {
   }
 
   network_interface {
-    subnet_id = yandex_vpc_subnet.app_subnet.id
+    subnet_id = data.yandex_vpc_subnet.default.id
     nat       = true
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${file(var.ssh_public_key_path)}"
+    ssh-keys = "ubuntu:${file("~/.ssh/prod.pub")}"
   }
 
   service_account_id = yandex_iam_service_account.prod_sa.id
@@ -142,7 +138,7 @@ resource "yandex_compute_instance" "prod_node" {
   connection {
     type        = "ssh"
     user        = "ubuntu"
-    private_key = file(var.ssh_private_key_path)
+    private_key = file("~/.ssh/prod")
     host        = self.network_interface[0].nat_ip_address
   }
 

@@ -1,7 +1,7 @@
 variable "folder_id" {
-  type        = string
+  type = string
 }
 
 variable "image_id" {
-  type        = string
+  type = string
 }
