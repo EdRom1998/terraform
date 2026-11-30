@@ -1,7 +1,9 @@
 variable "folder_id" {
-  type = string
+  type        = string
+  default     = "b1gjv8hc22a1jkcai86h"
 }
 
-variable "image_id" {
-  type = string
+variable "zone" {
+  type        = string
+  default     = "ru-central1-d"
 }
